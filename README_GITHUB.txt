@@ -1,3 +1,3 @@
-Upload alle bestanden naar een GitHub repository en activeer GitHub Pages via Settings > Pages > Deploy from branch > main.
+Trigger build run — automated commit to start workflow.
 
-Trigger commit: build trigger for Actions (no functional change).
+Timestamp: 2026-08-14T01:30:00Z
