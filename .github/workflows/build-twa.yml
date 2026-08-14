@@ -1,0 +1,76 @@
+name: Build TWA Android APK
+
+on:
+  push:
+    branches: [ twa-build ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build TWA (debug)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java (for Android build)
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '11'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip default-jdk
+
+      - name: Unzip PWA
+        run: |
+          unzip -o MuziekQuiz_PWA_GitHub.zip -d app
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Generate debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Initialize Bubblewrap project
+        working-directory: ${{ github.workspace }}
+        run: |
+          # Use the local manifest from the unzipped PWA
+          npx @bubblewrap/cli init --manifest ./app/manifest.json --packageId nl.roy.muziekquiz --applicationName "Muziek Quiz" --no-prompt --output ./twa
+
+      - name: Build APK (debug)
+        working-directory: ${{ github.workspace }}/twa
+        run: |
+          # Build using Bubblewrap; pass the debug keystore
+          npx @bubblewrap/cli build --debug --keystore ../debug.keystore --storePassword android --keyPassword android --alias androiddebugkey || true
+          # If the above fails, attempt a gradle build as a fallback
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug || true
+          fi
+
+      - name: Find APK
+        run: |
+          set -eux
+          mkdir -p output
+          find . -type f -name "*release*.apk" -o -name "*debug*.apk" -print -exec cp {} output/ \;
+          ls -la output || true
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: muziekquiz-apks
+          path: output/
+
+      - name: Upload debug keystore (optional)
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-keystore
+          path: debug.keystore
