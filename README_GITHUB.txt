@@ -1,3 +1,3 @@
-Trigger build run — automated commit to start workflow.
+Trigger build run — user requested to build APK.
 
-Timestamp: 2026-08-14T01:30:00Z
+Timestamp: 2026-08-14T01:40:00Z
